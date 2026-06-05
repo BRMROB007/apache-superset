@@ -24,7 +24,6 @@ from pathlib import Path
 import jwt
 from packaging.version import Version
 
-
 MINIMUM_SAFE_VERSION = Version("2.13.0")
 REQUIREMENTS_FILE = Path(__file__).resolve().parents[3] / "requirements" / "base.txt"
 
