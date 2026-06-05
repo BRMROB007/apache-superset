@@ -25,6 +25,7 @@ from superset import security_manager
 from superset.async_events.async_query_manager import (
     AsyncQueryManager,
     AsyncQueryTokenException,
+    increment_id,
 )
 from superset.async_events.cache_backend import (
     RedisCacheBackend,
@@ -47,6 +48,22 @@ def set_current_as_guest_user():
     g.user = security_manager.get_guest_user_from_token(
         {"user": {}, "resources": [{"type": "dashboard", "id": "some-uuid"}]}
     )
+
+
+@mark.parametrize(
+    "entry_id, expected",
+    [
+        ("1607477697866-0", "1607477697866-1"),
+        ("1607477697866-9", "1607477697866-10"),
+        ("1607477697866-19", "1607477697866-20"),
+        ("1607477697866-99", "1607477697866-100"),
+        ("1607477697866-123", "1607477697866-124"),
+        ("invalid", "invalid"),
+        ("", ""),
+    ],
+)
+def test_increment_id(entry_id, expected):
+    assert increment_id(entry_id) == expected
 
 
 def test_parse_channel_id_from_request(async_query_manager):
