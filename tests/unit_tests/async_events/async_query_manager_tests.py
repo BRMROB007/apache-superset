@@ -25,6 +25,7 @@ from superset import security_manager
 from superset.async_events.async_query_manager import (
     AsyncQueryManager,
     AsyncQueryTokenException,
+    increment_id,
 )
 from superset.async_events.cache_backend import (
     RedisCacheBackend,
@@ -166,3 +167,23 @@ def test_submit_explore_json_job_as_guest_user(
     )
 
     assert "guest_token" not in job_meta
+
+
+@mark.parametrize(
+    "entry_id, expected",
+    [
+        ("1607477697866-0", "1607477697866-1"),
+        ("1607477697866-9", "1607477697866-10"),
+        ("1607477697866-19", "1607477697866-20"),
+        ("1607477697866-99", "1607477697866-100"),
+        ("1607477697866-109", "1607477697866-110"),
+        ("1607477697866-999", "1607477697866-1000"),
+    ],
+)
+def test_increment_id(entry_id: str, expected: str) -> None:
+    assert increment_id(entry_id) == expected
+
+
+def test_increment_id_malformed_returns_input() -> None:
+    assert increment_id("malformed") == "malformed"
+    assert increment_id("") == ""

@@ -72,8 +72,8 @@ def parse_event(event_data: tuple[str, dict[str, Any]]) -> dict[str, Any]:
 def increment_id(entry_id: str) -> str:
     # redis stream IDs are in this format: '1607477697866-0'
     try:
-        prefix, last = entry_id[:-1], int(entry_id[-1])
-        return prefix + str(last + 1)
+        ts, _, seq = entry_id.partition("-")
+        return f"{ts}-{int(seq) + 1}"
     except Exception:  # pylint: disable=broad-except
         return entry_id
 
