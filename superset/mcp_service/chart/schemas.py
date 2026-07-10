@@ -67,6 +67,7 @@ from superset.mcp_service.utils.sanitization import (
     sanitize_user_input,
     sanitize_user_input_with_changes,
 )
+from superset.mcp_service.utils.schema_utils import apply_select_columns
 
 
 class ChartLike(Protocol):
@@ -171,17 +172,9 @@ class ChartInfo(BaseModel):
         If context contains 'select_columns', only include those fields.
         Otherwise, include all fields (default behavior).
         """
-        # Get full serialization
-        data = filter_user_directory_fields(serializer(self))
-
-        # Check if we have a context with select_columns
-        if info.context and isinstance(info.context, dict):
-            select_columns = info.context.get("select_columns")
-            if select_columns:
-                # Filter to only requested fields
-                return {k: v for k, v in data.items() if k in select_columns}
-
-        return data
+        return apply_select_columns(
+            filter_user_directory_fields(serializer(self)), info
+        )
 
 
 class ChartError(MCPBaseError):
