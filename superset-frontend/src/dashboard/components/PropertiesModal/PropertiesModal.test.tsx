@@ -32,6 +32,11 @@ import PropertiesModal from '.';
 // Increase timeout for CI environment
 jest.setTimeout(60000);
 
+jest.mock('src/components/MessageToasts/withToasts', () => ({
+  __esModule: true,
+  default: (Component: any) => Component,
+}));
+
 jest.mock('@superset-ui/core', () => ({
   ...jest.requireActual('@superset-ui/core'),
   isFeatureEnabled: jest.fn(),
@@ -173,6 +178,7 @@ const createProps = () => ({
   onHide: jest.fn(),
   onSubmit: jest.fn(),
   addSuccessToast: jest.fn(),
+  addDangerToast: jest.fn(),
 });
 
 beforeEach(() => {
@@ -417,6 +423,40 @@ describe('PropertiesModal', () => {
     await waitFor(() => {
       expect(props.onSubmit).toHaveBeenCalledTimes(1);
     });
+  });
+
+  test('shows a danger toast when apply (onlyApply:true) fails', async () => {
+    mockedIsFeatureEnabled.mockReturnValue(false);
+    const props = createProps();
+    props.onlyApply = true;
+    props.onSubmit = jest.fn(() => {
+      throw new Error('boom');
+    });
+    const propsWithDashboardInfo = {
+      ...props,
+      dashboardInfo: {
+        ...dashboardInfo,
+        json_metadata: mockedJsonMetadata,
+      },
+    };
+    render(<PropertiesModal {...propsWithDashboardInfo} />, {
+      useRedux: true,
+    });
+
+    expect(
+      await screen.findByTestId('dashboard-edit-properties-form'),
+    ).toBeInTheDocument();
+
+    userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    await waitFor(() => {
+      expect(props.addDangerToast).toHaveBeenCalledWith(
+        'An error occurred while updating the dashboard properties',
+      );
+    });
+    // The failure must not be reported as a success or silently close the modal
+    expect(props.addSuccessToast).not.toHaveBeenCalled();
+    expect(props.onHide).not.toHaveBeenCalled();
   });
 
   test('passes full theme object with json_data to onSubmit when theme is selected', async () => {
