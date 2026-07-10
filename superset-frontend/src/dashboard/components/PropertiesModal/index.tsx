@@ -409,7 +409,9 @@ const PropertiesModal = ({
         onHide();
         addSuccessToast(t('Dashboard properties updated'));
       } catch (error) {
-        console.error('Apply failed:', error);
+        addDangerToast(
+          t('An error occurred while updating the dashboard properties'),
+        );
       } finally {
         setIsApplying(false);
       }
