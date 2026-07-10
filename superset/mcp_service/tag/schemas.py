@@ -43,6 +43,7 @@ from superset.mcp_service.system.schemas import (
 from superset.mcp_service.utils.response_utils import humanize_timestamp
 from superset.mcp_service.utils.sanitization import sanitize_for_llm_context
 from superset.mcp_service.utils.schema_utils import (
+    apply_select_columns,
     parse_json_or_list,
     parse_json_or_model_list,
 )
@@ -93,13 +94,7 @@ class TagInfo(BaseTagInfo):
     @model_serializer(mode="wrap")
     def _filter_fields_by_context(self, serializer: Any, info: Any) -> Dict[str, Any]:
         """Filter serialized fields to those requested via select_columns context."""
-        data: Dict[str, Any] = serializer(self)
-        if info.context and isinstance(info.context, dict):
-            select_columns = info.context.get("select_columns")
-            if select_columns:
-                requested_fields = set(select_columns)
-                return {k: v for k, v in data.items() if k in requested_fields}
-        return data
+        return apply_select_columns(serializer(self), info)
 
 
 class TagList(BaseModel):

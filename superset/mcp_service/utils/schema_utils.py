@@ -279,6 +279,31 @@ def parse_json_or_model_list(
     return validated_items
 
 
+def apply_select_columns(data: dict[str, Any], info: Any) -> dict[str, Any]:
+    """
+    Trim a serialized MCP payload to the columns requested via ``select_columns``.
+
+    MCP list/get tools pass a ``select_columns`` list through the Pydantic
+    serialization context so callers can request a subset of fields. This helper
+    centralizes the ``@model_serializer(mode="wrap")`` filtering logic shared by
+    the ``*Info`` schemas across the MCP service.
+
+    Args:
+        data: The already-serialized model data.
+        info: The Pydantic ``SerializationInfo`` passed to the wrap serializer.
+
+    Returns:
+        ``data`` filtered to the requested columns, or unchanged when no
+        ``select_columns`` is present in the serialization context.
+    """
+    if info.context and isinstance(info.context, dict):
+        select_columns = info.context.get("select_columns")
+        if select_columns:
+            requested_fields = set(select_columns)
+            return {k: v for k, v in data.items() if k in requested_fields}
+    return data
+
+
 # Pydantic validator decorators for common use cases
 def json_or_passthrough_validator(
     param_name: str | None = None, strict: bool = False

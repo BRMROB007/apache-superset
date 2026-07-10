@@ -40,6 +40,7 @@ from superset.mcp_service.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 from superset.mcp_service.system.schemas import PaginationInfo
 from superset.mcp_service.utils.sanitization import sanitize_for_llm_context
 from superset.mcp_service.utils.schema_utils import (
+    apply_select_columns,
     parse_json_or_list,
     parse_json_or_model_list,
 )
@@ -109,15 +110,7 @@ class ThemeInfo(BaseModel):
         If context contains 'select_columns', only include those fields.
         Otherwise, include all fields (default behavior).
         """
-        data = serializer(self)
-
-        if info.context and isinstance(info.context, dict):
-            select_columns = info.context.get("select_columns")
-            if select_columns:
-                requested_fields = set(select_columns)
-                return {k: v for k, v in data.items() if k in requested_fields}
-
-        return data
+        return apply_select_columns(serializer(self), info)
 
 
 class ThemeList(BaseModel):

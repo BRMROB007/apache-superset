@@ -19,16 +19,26 @@
 Unit tests for MCP service schema utilities.
 """
 
+from typing import Any
+
 import pytest
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ConfigDict, model_serializer, ValidationError
 
 from superset.mcp_service.utils.schema_utils import (
+    apply_select_columns,
     JSONParseError,
     parse_json_or_list,
     parse_json_or_model,
     parse_json_or_model_list,
     parse_json_or_passthrough,
 )
+
+
+class _FakeSerializationInfo:
+    """Minimal stand-in for Pydantic's SerializationInfo."""
+
+    def __init__(self, context: Any = None) -> None:
+        self.context = context
 
 
 class TestParseJsonOrPassthrough:
@@ -342,3 +352,72 @@ class TestEdgeCases:
         """Should handle special characters in CSV strings."""
         result = parse_json_or_list("item-1, item_2, item.3", "items")
         assert result == ["item-1", "item_2", "item.3"]
+
+
+class TestApplySelectColumns:
+    """Test apply_select_columns helper."""
+
+    def test_no_context_returns_data_unchanged(self):
+        """Should return data unchanged when no context is provided."""
+        data = {"id": 1, "name": "a", "extra": True}
+        result = apply_select_columns(data, _FakeSerializationInfo(None))
+        assert result == data
+
+    def test_context_without_select_columns_returns_data_unchanged(self):
+        """Should return data unchanged when select_columns is absent."""
+        data = {"id": 1, "name": "a"}
+        result = apply_select_columns(data, _FakeSerializationInfo({"other": "x"}))
+        assert result == data
+
+    def test_empty_select_columns_returns_data_unchanged(self):
+        """Should return data unchanged when select_columns is empty."""
+        data = {"id": 1, "name": "a"}
+        result = apply_select_columns(
+            data, _FakeSerializationInfo({"select_columns": []})
+        )
+        assert result == data
+
+    def test_filters_to_requested_columns(self):
+        """Should return only the requested columns."""
+        data = {"id": 1, "name": "a", "extra": True}
+        result = apply_select_columns(
+            data, _FakeSerializationInfo({"select_columns": ["id", "name"]})
+        )
+        assert result == {"id": 1, "name": "a"}
+
+    def test_ignores_unknown_requested_columns(self):
+        """Should ignore requested columns that are not present in the data."""
+        data = {"id": 1, "name": "a"}
+        result = apply_select_columns(
+            data, _FakeSerializationInfo({"select_columns": ["id", "missing"]})
+        )
+        assert result == {"id": 1}
+
+    def test_non_dict_context_returns_data_unchanged(self):
+        """Should ignore a context that is not a dict."""
+        data = {"id": 1, "name": "a"}
+        result = apply_select_columns(data, _FakeSerializationInfo(["id"]))
+        assert result == data
+
+    def test_integration_with_model_serializer(self):
+        """Should power a @model_serializer(mode='wrap') like the MCP schemas."""
+
+        class _Info(BaseModel):
+            id: int | None = None
+            name: str | None = None
+            extra: str | None = None
+
+            model_config = ConfigDict(from_attributes=True)
+
+            @model_serializer(mode="wrap")
+            def _filter_fields_by_context(
+                self, serializer: Any, info: Any
+            ) -> dict[str, Any]:
+                return apply_select_columns(serializer(self), info)
+
+        model = _Info(id=1, name="a", extra="hidden")
+        assert model.model_dump() == {"id": 1, "name": "a", "extra": "hidden"}
+        assert model.model_dump(context={"select_columns": ["id", "name"]}) == {
+            "id": 1,
+            "name": "a",
+        }
