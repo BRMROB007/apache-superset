@@ -34,13 +34,20 @@ export const ExtentTag: FC<ExtentTagProps> = ({
 
   return (
     <Tag onClick={onClick} className={className}>
-      {zoomName}: {value.fixedZoom ? Math.round(value.fixedZoom) : unsetName}
+      {zoomName}:{' '}
+      {value.fixedZoom != null && !Number.isNaN(value.fixedZoom)
+        ? Math.round(value.fixedZoom)
+        : unsetName}
       {' | '}
       {latName}:{' '}
-      {value.fixedLatitude ? value.fixedLatitude.toFixed(6) : unsetName}
+      {value.fixedLatitude != null && !Number.isNaN(value.fixedLatitude)
+        ? value.fixedLatitude.toFixed(6)
+        : unsetName}
       {' | '}
       {lonName}:{' '}
-      {value.fixedLongitude ? value.fixedLongitude.toFixed(6) : unsetName}
+      {value.fixedLongitude != null && !Number.isNaN(value.fixedLongitude)
+        ? value.fixedLongitude.toFixed(6)
+        : unsetName}
     </Tag>
   );
 };
